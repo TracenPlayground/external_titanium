@@ -1,0 +1,35 @@
+//
+// SPDX-FileCopyrightText: TracenPlayground
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app_import {
+    name: "Titanium",
+    product_specific: true,
+    presigned: true,
+    preprocessed: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optional_uses_libs: [
+        "androidx.window.extensions",
+        "com.android.extensions.xr",
+        "android.ext.adservices",
+        "androidx.window.sidecar",
+    ],
+    overrides: [
+        "Jelly",
+        "Browser2",
+    ],
+    enabled: false,
+    arch: {
+        arm64: {
+            enabled: true,
+            apk: "prebuilt/arm64/Titanium.apk",
+        },
+        arm: {
+            enabled: true,
+            apk: "prebuilt/arm/Titanium.apk",
+        },
+    },
+}
