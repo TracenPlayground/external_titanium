@@ -22,8 +22,9 @@ Options:
   --dry-run         Print resolved version and asset URLs without downloading
   --force           Re-download even if VERSION already matches target tag
   --commit          Commit updated APKs, VERSION, and SHA256SUMS with git commit -s
-  --prune-history   Reset current branch to a single orphan commit (requires force-push
-                    and GitLab Settings -> Repository -> Repository cleanup to reclaim quota)
+  --prune-history   Reset current branch to a single orphan commit (requires force-push;
+                    to reclaim remote GitHub LFS storage quota, delete and recreate
+                    the repository or contact GitHub Support)
   -h, --help        Show this help message
 EOF
 }
@@ -202,7 +203,7 @@ if [[ "$PRUNE_HISTORY" == true ]]; then
     git add -A
     git commit -s -m "Titanium: Update to ${TARGET_TAG}"
     git branch -M _prune_titanium_tmp "$CURRENT_BRANCH"
-    echo "Done. Force-push ${CURRENT_BRANCH} and run GitLab Settings -> Repository -> Repository cleanup to reclaim LFS quota."
+    echo "Done. Force-push ${CURRENT_BRANCH} to shrink clones (to reclaim remote GitHub LFS quota, delete/recreate the repo or contact GitHub Support)."
 elif [[ "$DO_COMMIT" == true ]]; then
     git add prebuilt/arm64/Titanium.apk prebuilt/arm/Titanium.apk VERSION SHA256SUMS
     git commit -s -m "Titanium: Update to ${TARGET_TAG}"

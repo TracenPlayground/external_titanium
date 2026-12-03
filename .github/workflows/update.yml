@@ -1,0 +1,81 @@
+name: Update Titanium Browser
+
+on:
+  schedule:
+    # 06:00 UTC on the 1st of every month
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Upstream release tag (leave empty for latest)'
+        required: false
+        type: string
+      prune_history:
+        description: 'Reset branch to one orphan commit before force-pushing'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Check out repository (skip old LFS blobs)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Check if update is needed
+        id: check
+        run: |
+          PRUNE="${{ inputs.prune_history }}"
+          REQ_TAG="${{ inputs.tag }}"
+          if [ "$PRUNE" != "true" ] && [ -z "$REQ_TAG" ] && [ -f VERSION ]; then
+            CURRENT_TAG="$(tr -d '[:space:]' < VERSION)"
+            LATEST_TAG="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+              https://api.github.com/repos/jqssun/android-titanium-browser/releases/latest \
+              | jq -r '.tag_name')"
+            if [ "$CURRENT_TAG" = "$LATEST_TAG" ]; then
+              echo "Already up to date at ${LATEST_TAG}."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Install aapt2 if missing and set up Git LFS
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git-lfs unzip binutils
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git lfs install --local
+
+      - name: Download, attest-verify, and commit APKs
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          ARGS=()
+          REQ_TAG="${{ inputs.tag }}"
+          PRUNE="${{ inputs.prune_history }}"
+          [ -n "$REQ_TAG" ] && ARGS+=(--tag "$REQ_TAG")
+          if [ "$PRUNE" = "true" ]; then
+            ARGS+=(--prune-history --force)
+          else
+            ARGS+=(--commit)
+          fi
+          ./update.sh "${ARGS[@]}"
+
+      - name: Push update to main
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          if [ "${{ inputs.prune_history }}" = "true" ]; then
+            git push --force origin HEAD:main
+          else
+            git push origin HEAD:main
+          fi
