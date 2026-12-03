@@ -55,7 +55,7 @@ Titanium Browser is an open-source, Chromium-based Android browser derived from 
 | `update.sh` | Attested downloader and inspector | Runs `gh attestation verify`, `aapt2`, and `readelf -lW` |
 | `.gitlab-ci.yml` | Bi-weekly / manual GitLab updater | Uses `GIT_LFS_SKIP_SMUDGE: "1"` |
 
-Unsupported ABIs (`x86`, `x86_64`) are safely skipped because `Android.bp` sets `enabled: false` at the module root and enables only `arm64` and `arm`. Do **not** add `Chrome-Stub` or `webview` to `overrides` unless you intentionally want to replace GMS Chrome on GMS builds.
+Unsupported ABIs (`x86`, `x86_64`) are safely skipped by Soong's `android_app_import` whenever no `apk` is declared for those architectures. `Android.bp` also sets `enforce_uses_libs: false` alongside `dex_preopt: { enabled: false }` so `android.ext.adservices` does not require patching `packages/modules/AdServices` visibility. Do **not** add `Chrome-Stub` or `webview` to `overrides` unless you intentionally want to replace GMS Chrome on GMS builds.
 
 ## Updating APKs
 
